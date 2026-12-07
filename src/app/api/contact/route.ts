@@ -8,6 +8,8 @@ interface ContactFormData {
   facilityType?: string;
   serviceInterest: string;
   message?: string;
+  /** Which site's button sent the visitor, e.g. "rinkreports" or "maxfacility". */
+  source?: string;
 }
 
 function escapeHtml(value: string) {
@@ -87,6 +89,11 @@ export async function POST(request: NextRequest) {
     const resendApiKey = process.env.RESEND_API_KEY;
     const contactEmail = process.env.CONTACT_EMAIL;
 
+    // Resend only sends from a verified domain. send.maxfacility.com is the
+    // verified one; plain maxfacility.com is not, so sends from it fail.
+    const fromEmail =
+      process.env.CONTACT_FROM_EMAIL || "Max Facility <noreply@send.maxfacility.com>";
+
     if (resendApiKey && contactEmail) {
       const label = isDemo ? "Demo Request" : "New Lead";
       const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
@@ -100,7 +107,7 @@ export async function POST(request: NextRequest) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "Max Facility <noreply@maxfacility.com>",
+          from: fromEmail,
           to: contactEmail,
           reply_to: data.email,
           subject: `${label}: ${oneLine(data.name)} - ${oneLine(
@@ -114,6 +121,7 @@ export async function POST(request: NextRequest) {
             ${row("Facility Name", data.facilityName)}
             ${row("Facility Type", data.facilityType)}
             ${row("Service Interest", data.serviceInterest)}
+            ${row("Came from", data.source)}
             ${row("Message", data.message)}
           `,
         }),
@@ -121,6 +129,12 @@ export async function POST(request: NextRequest) {
 
       if (!response.ok) {
         console.error("Resend error:", await response.text());
+        // A demo visitor goes on to book a time, and the booking itself
+        // lands in HubSpot and on the calendar, so don't stop them here.
+        // The request is still in the server log above.
+        if (isDemo) {
+          return NextResponse.json({ success: true }, { status: 200 });
+        }
         return NextResponse.json(
           { error: "Failed to send notification" },
           { status: 502 }

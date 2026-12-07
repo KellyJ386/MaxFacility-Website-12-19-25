@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CheckCircle } from "lucide-react";
 
+import { DEMO_MEETING_URL, demoMeetingEmbedUrl, demoSource } from "@/lib/demo";
+
 const facilityTypes = [
   "Municipal Recreation Center",
   "University/College Arena",
@@ -28,7 +30,8 @@ const inputClass =
 export default function DemoForm() {
   const [formData, setFormData] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  // The name and email sent, kept to prefill the booking calendar.
+  const [submitted, setSubmitted] = useState<{ name: string; email: string } | null>(null);
   const [error, setError] = useState("");
 
   const handleChange = (
@@ -49,10 +52,14 @@ export default function DemoForm() {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, serviceInterest: "demo" }),
+        body: JSON.stringify({
+          ...formData,
+          serviceInterest: "demo",
+          source: demoSource(window.location.search),
+        }),
       });
       if (!response.ok) throw new Error("Failed to submit form");
-      setIsSubmitted(true);
+      setSubmitted({ name: formData.name, email: formData.email });
       setFormData(emptyForm);
     } catch {
       setError(
@@ -63,16 +70,38 @@ export default function DemoForm() {
     }
   };
 
-  if (isSubmitted) {
+  if (submitted) {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle className="h-8 w-8 text-green-600" />
+      <div>
+        <div className="text-center pb-6">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="h-8 w-8 text-green-600" />
+          </div>
+          <h2 className="text-xl font-bold text-navy mb-2">
+            Thanks. Now pick a time for your demo
+          </h2>
+          <p className="text-grey-700">
+            Choose a 30-minute slot below. You&apos;ll get a calendar invite
+            with a Google Meet link. If none of the times work, we&apos;ll
+            reach out within one business day.
+          </p>
         </div>
-        <h2 className="text-xl font-bold text-navy mb-2">Demo request sent</h2>
-        <p className="text-grey-700">
-          Thanks. We&apos;ll be in touch within one business day to schedule
-          your RinkReports demo.
+        <iframe
+          src={demoMeetingEmbedUrl(submitted.name, submitted.email)}
+          title="Book your RinkReports demo"
+          className="w-full rounded-xl border border-grey-200"
+          style={{ height: 720 }}
+        />
+        <p className="mt-4 text-center text-sm text-grey-700">
+          Calendar not loading?{" "}
+          <a
+            href={DEMO_MEETING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-navy underline underline-offset-4"
+          >
+            Open it in a new tab
+          </a>
         </p>
       </div>
     );
