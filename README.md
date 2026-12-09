@@ -69,6 +69,7 @@ in **Vercel → Settings → Environment Variables** for deployed environments.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key | Optional |
 | `RESEND_API_KEY` | Resend API key (email notifications on new leads) | Required for lead emails |
 | `CONTACT_EMAIL` | Destination address for lead notifications | Required for lead emails |
+| `CONTACT_FROM_EMAIL` | Sender for lead notifications (default `Max Facility <noreply@send.maxfacility.com>`) | Optional |
 
 ## Contact form
 
@@ -79,5 +80,16 @@ configured but the send fails, the route returns an error so the visitor sees it
 instead of the lead being silently lost. The Supabase `leads` insert remains
 commented out scaffolding.
 
-Resend requires the `maxfacility.com` domain to be verified before
-`noreply@maxfacility.com` can send.
+Resend only sends from a verified domain. `send.maxfacility.com` is verified
+(plain `maxfacility.com` is not), so the default sender is
+`noreply@send.maxfacility.com`.
+
+## Demo requests
+
+`/request-demo` (`src/components/DemoForm.tsx`) posts to the same route with
+`serviceInterest: "demo"` and a `source` taken from `?from=` (RinkReports.com
+links with `?from=rinkreports`). After it is sent, the visitor picks a time on
+the embedded HubSpot scheduling page (`src/lib/demo.ts`). HubSpot is connected
+to the kelly@maxfacility.com Google Calendar, so a booking creates the calendar
+event, the Google Meet link and the HubSpot contact. A demo request whose email
+fails still shows the calendar, because the booking captures the visitor.
