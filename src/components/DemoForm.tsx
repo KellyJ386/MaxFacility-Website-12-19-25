@@ -27,7 +27,13 @@ const emptyForm = {
 const inputClass =
   "w-full px-4 py-3 border border-grey-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent";
 
-export default function DemoForm() {
+type DemoFormProps = {
+  /** "demo" books a walkthrough; "trial" books the free-trial setup call. */
+  intent?: "demo" | "trial";
+};
+
+export default function DemoForm({ intent = "demo" }: DemoFormProps) {
+  const isTrial = intent === "trial";
   const [formData, setFormData] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // The name and email sent, kept to prefill the booking calendar.
@@ -54,7 +60,7 @@ export default function DemoForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          serviceInterest: "demo",
+          serviceInterest: intent,
           source: demoSource(window.location.search),
         }),
       });
@@ -78,17 +84,19 @@ export default function DemoForm() {
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
           <h2 className="text-xl font-bold text-navy mb-2">
-            Thanks. Now pick a time for your demo
+            {isTrial
+              ? "Thanks. Now pick a time to set up your trial"
+              : "Thanks. Now pick a time for your demo"}
           </h2>
           <p className="text-grey-700">
-            Choose a 30-minute slot below. You&apos;ll get a calendar invite
-            with a Google Meet link. If none of the times work, we&apos;ll
-            reach out within one business day.
+            {isTrial
+              ? "Choose a slot below. On the call we set up your rink's RinkReports account, and your 90 days start that day. You'll get a calendar invite with a Google Meet link. If none of the times work, we'll reach out within one business day."
+              : "Choose a 30-minute slot below. You'll get a calendar invite with a Google Meet link. If none of the times work, we'll reach out within one business day."}
           </p>
         </div>
         <iframe
           src={demoMeetingEmbedUrl(submitted.name, submitted.email)}
-          title="Book your RinkReports demo"
+          title={isTrial ? "Book your RinkReports trial setup" : "Book your RinkReports demo"}
           className="w-full rounded-xl border border-grey-200"
           style={{ height: 720 }}
         />
@@ -212,7 +220,7 @@ export default function DemoForm() {
         disabled={isSubmitting}
         className="w-full md:w-auto px-8 py-4 bg-green-500 text-navy-900 font-semibold rounded-full shadow-soft hover:bg-green-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isSubmitting ? "Sending..." : "Request a Demo"}
+        {isSubmitting ? "Sending..." : isTrial ? "Start My Free Trial" : "Request a Demo"}
       </button>
     </form>
   );
