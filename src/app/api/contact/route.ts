@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
     const data: ContactFormData = await request.json();
 
     // Validate required fields
-    const isDemo = data.serviceInterest === "demo";
+    // A trial request is a demo request that books the trial setup call.
+    const isTrial = data.serviceInterest === "trial";
+    const isDemo = data.serviceInterest === "demo" || isTrial;
     if (
       !data.name ||
       !data.email ||
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
       process.env.CONTACT_FROM_EMAIL || "Max Facility <noreply@send.maxfacility.com>";
 
     if (resendApiKey && contactEmail) {
-      const label = isDemo ? "Demo Request" : "New Lead";
+      const label = isTrial ? "Trial Request" : isDemo ? "Demo Request" : "New Lead";
       const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
       const row = (name: string, value?: string) =>
         `<p><strong>${name}:</strong> ${escapeHtml(value || "Not provided")}</p>`;
